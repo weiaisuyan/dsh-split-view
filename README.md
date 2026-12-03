@@ -162,6 +162,12 @@ node scripts/check-names.cjs     # 包名 / 版本 / 冷却豁免三处是否一
 
 > 1.0.57–1.1.8 是内部迭代版本，未发布到 npm；1.1.9 是 1.0.56 之后的首个公开发布。
 
+### 1.1.11（2026-12-03）
+
+- **修「切到全局面板（插件页 / 插件设置页）后右栏仍占位、按钮点不动、关不掉」**（Issue #1，@Free-LZJ）：两处原因叠加。① 旧的 `startRightbarKeepOpen()` 每 900ms 检查「store 说展开、列宽却是 0」就补开轨道，这个判据在全局面板下也成立（宿主有意保留 per-session 的 `expanded`，好让切回会话时右栏还开着），于是定时器不停把已经让位的右栏顶回来；② 即使去掉定时器，`dsh-better-sidebar` 这类插件的 keepMounted 面板是 absolute 定位、固定宽度，不跟随轨道收成 0，会留下「占位还在、内容没了、顶部按钮还在但不可点」的壳。现在删掉定时器，改为按会话读写宿主 store；并在切到全局面板时对右栏列加 `visibility:hidden + pointer-events:none + opacity:0 + overflow:hidden` 把原生壳与 keepMounted 面板一起压住，切回会话视图全部还原，右栏原展开状态不变。
+- **修「每栏点『上下文 / 详情』打不开右栏」**（Issue #2，@niiii555）：多栏下每栏的右栏展开状态原先只改列宽轨道、不写宿主 per-session store，宿主下一次 `syncPresentation` 读到 `expanded === false` 就把列宽压回 0。现在新增 `isRightbarExpandedFor / writeRightbarExpanded / openRightbarFor / closeRightbarFor`，按本栏会话 id 读写 store，两边同一个状态源。跨会话（本栏不是宿主主视图）时先用 `openSession` 把主视图切过去、订阅 `mounted` 命中再写，另加一次性 600ms 兜底，无常驻轮询。
+- 新增 `ISSUE-2-证据.md`（会话头视图入口缺失的根因与 A/B 实测）；`docs/upstream-suggestion-session-header.md` 为发给宿主的改造提案归档（暂不提交上游）。
+
 ### 1.1.10（2026-11-27）
 
 - **修「截图 Ctrl+V 粘不进当前栏，或者粘到别的栏」**：多栏把宿主的 `main` 槽整条换成自己的面板后，全页没有按 `occurrence === "main"` 渲染的 composer；宿主的 document 层粘贴路由只认两种人——「最近持有过焦点的 composer」或「`main` 那一个」。于是光标不在输入框里时，截图会落进**上一次点过的那个栏**，或者谁都不认、直接丢弃（光标在输入框里时走编辑器自己的粘贴命令，一切正常，所以这个毛病看起来时好时坏，关掉插件就消失）。
