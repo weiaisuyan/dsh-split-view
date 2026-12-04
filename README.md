@@ -162,6 +162,10 @@ node scripts/check-names.cjs     # 包名 / 版本 / 冷却豁免三处是否一
 
 > 1.0.57–1.1.8 是内部迭代版本，未发布到 npm；1.1.9 是 1.0.56 之后的首个公开发布。
 
+### 1.1.12（2026-12-04）
+
+- **修「更新到 1.1.11 后插件管理器显示『包不可用』、侧栏没有多栏视图」**：1.1.11 发布时 `package.json` 与 `lib/client.js` 被误写入了 UTF-8 BOM（文件开头 `EF BB BF` 三个不可见字节），DSH 读取插件清单时 `JSON.parse` 直接报 `Unexpected token '﻿'`，整个插件不加载。本版只去掉这两个文件的 BOM，代码与 1.1.11 完全一致；发布校验脚本 `scripts/check-names.cjs` 增加 BOM 闸门，打包前直接拦下。
+
 ### 1.1.11（2026-12-03）
 
 - **修「切到全局面板（插件页 / 插件设置页）后右栏仍占位、按钮点不动、关不掉」**（Issue #1，@Free-LZJ）：两处原因叠加。① 旧的 `startRightbarKeepOpen()` 每 900ms 检查「store 说展开、列宽却是 0」就补开轨道，这个判据在全局面板下也成立（宿主有意保留 per-session 的 `expanded`，好让切回会话时右栏还开着），于是定时器不停把已经让位的右栏顶回来；② 即使去掉定时器，`dsh-better-sidebar` 这类插件的 keepMounted 面板是 absolute 定位、固定宽度，不跟随轨道收成 0，会留下「占位还在、内容没了、顶部按钮还在但不可点」的壳。现在删掉定时器，改为按会话读写宿主 store；并在切到全局面板时对右栏列加 `visibility:hidden + pointer-events:none + opacity:0 + overflow:hidden` 把原生壳与 keepMounted 面板一起压住，切回会话视图全部还原，右栏原展开状态不变。

@@ -28,6 +28,26 @@ if (clientVer !== pkg.version) {
   console.error(`\n  [FAIL] PLUGIN_VERSION (${clientVer}) != package.json version (${pkg.version}) — 两处必须同改`);
   process.exit(1);
 }
+/* ── BOM 闸门（2026-12-04 事故后加）：发布包里任何 .json / .js 带 UTF-8 BOM，
+   宿主读插件清单时 JSON.parse 会直接抛 Unexpected token，整个插件不加载、
+   管理器显示「未运行 / 包不可用」。BOM 只在这类发布事故里出现，必须在打包前拦下。 */
+const bomFiles = [
+  "package.json", "lib/index.js", "lib/client.js", "cordis.patch.yml",
+  "locale/zh.json", "locale/en.json", "README.md", "README.en.md"
+];
+let bomFound = false;
+for (const rel of bomFiles) {
+  const abs = path.join(root, rel);
+  if (!fs.existsSync(abs)) continue;
+  const b = fs.readFileSync(abs);
+  if (b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) {
+    console.error(`
+  [FAIL] ${rel} starts with a UTF-8 BOM — remove it before packing`);
+    bomFound = true;
+  }
+}
+if (bomFound) process.exit(1);
+
 /* ── 机制化：把本次版本写进 profile 的 pnpm-workspace.yaml ──────────────
    原因：pnpm 对新发布的版本有 minimumReleaseAge 等待期，市场装包会被拒绝
    （表现为「无法确认符合等待策略的升级版本」）。这个白名单必须含每个要装的版本，

@@ -163,6 +163,14 @@ node scripts/check-names.cjs     # package name / version / release-age allowanc
 
 > 1.0.57–1.1.8 were internal iterations and were not published to npm; 1.1.9 is the first public release after 1.0.56.
 
+### 1.1.12 (2026-12-04)
+
+- **Fix: after updating to 1.1.11, the plugin manager showed the package as unavailable and the multi-pane view disappeared.** The 1.1.11 release wrote a UTF-8 BOM into `package.json` and `lib/client.js`. DSH parses the plugin manifest with `JSON.parse`, which throws `Unexpected token '﻿'` on the BOM, so the whole plugin never loads. This release only strips the BOM from those two files; the code is identical to 1.1.11. The release check `scripts/check-names.cjs` now fails on any BOM before packing.
+
+### 1.1.11 (2026-12-03)
+
+- **Fix: the right sidebar still occupied space on global panels (plugin and plugin settings pages), its buttons were unresponsive, and it could not be closed**, and **each pane's Context/Details button could not open the right sidebar** (Issues #1 and #2). The old 900 ms keep-open timer kept re-opening a rightbar that the Host had already yielded on a global panel; it is gone, and the rightbar column is now suppressed with `visibility:hidden + pointer-events:none + opacity:0 + overflow:hidden` so keepMounted panels (e.g. `dsh-better-sidebar`) are covered too. Per-pane rightbar state is now read from and written to the Host's per-session store (`isRightbarExpandedFor / writeRightbarExpanded / openRightbarFor / closeRightbarFor`) instead of only moving the track, so `syncPresentation` no longer resets it to zero.
+
 ### 1.1.10 (2026-11-27)
 
 - **Fix: a pasted screenshot landed in another pane, or nowhere at all.** By replacing the Host `main` slot with its own workspace, the plugin leaves no composer rendered with `occurrence === "main"`. The Host's document-level paste router only addresses two candidates — the composer that most recently held focus, or the `main` one. So a screenshot pasted while the caret sits outside the editor went to **the pane whose composer was focused last**, or was dropped without any message. (A paste with the caret inside the editor goes through the editor's own paste command, which is why the bug looked intermittent and vanished when the plugin was off.)
