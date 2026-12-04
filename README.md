@@ -160,6 +160,10 @@ node scripts/check-names.cjs     # 包名 / 版本 / 冷却豁免三处是否一
 
 ## 更新记录
 
+### 1.0.58（2026-12-04）
+
+- **修「更新到 1.0.57 后插件管理器显示『包不可用』、侧栏没有多栏视图」**：1.0.57 发布时 `package.json` 与 `lib/client.js` 被误写入了 UTF-8 BOM（文件开头 `EF BB BF` 三个不可见字节），DSH 读取插件清单时 `JSON.parse` 直接报 `Unexpected token '﻿'`，整个插件不加载。本版只去掉这两个文件的 BOM，代码与 1.0.57 完全一致；宿主兼容范围保持 `>=0.2.1-rc.5` 不变。
+
 ### 1.0.57（2026-12-03）
 
 - **修「切到全局面板（插件页 / 插件设置页）后右栏仍占位、按钮点不动、关不掉」**（Issue #1，@Free-LZJ）：删掉每 900ms 的 `startRightbarKeepOpen()` 补开定时器（它在全局面板下也会命中「store 说展开、列宽却是 0」，于是不停把已让位的右栏顶回来）；新增 `syncRightbarVisibility()`，切到全局面板时对右栏列加 `visibility:hidden + pointer-events:none + opacity:0 + overflow:hidden`，把宿主原生壳与 `dsh-better-sidebar` 这类 keepMounted 面板（absolute 定位、不跟随轨道收缩）一起压住，切回会话视图全部还原。

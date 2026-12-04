@@ -163,6 +163,10 @@ node scripts/check-names.cjs     # package name / version / release-age allowanc
 
 > 1.0.57–1.1.8 were internal iterations and were not published to npm; 1.1.9 is the first public release after 1.0.56.
 
+### 1.0.58 (2026-12-04)
+
+- **Fix: after updating to 1.0.57, the plugin manager showed the package as unavailable and the multi-pane view disappeared.** The 1.0.57 release wrote a UTF-8 BOM into `package.json` and `lib/client.js`. DSH parses the plugin manifest with `JSON.parse`, which throws `Unexpected token '﻿'` on the BOM, so the whole plugin never loads. This release only strips the BOM from those two files; the code is identical to 1.0.57, and the Host requirement stays `>=0.2.1-rc.5`.
+
 ### 1.1.10 (2026-11-27)
 
 - **Fix: a pasted screenshot landed in another pane, or nowhere at all.** By replacing the Host `main` slot with its own workspace, the plugin leaves no composer rendered with `occurrence === "main"`. The Host's document-level paste router only addresses two candidates — the composer that most recently held focus, or the `main` one. So a screenshot pasted while the caret sits outside the editor went to **the pane whose composer was focused last**, or was dropped without any message. (A paste with the caret inside the editor goes through the editor's own paste command, which is why the bug looked intermittent and vanished when the plugin was off.)
