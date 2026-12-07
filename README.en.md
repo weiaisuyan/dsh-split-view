@@ -35,7 +35,7 @@ Multi-pane puts those conversations on one screen, and keeps them **independent*
 ### npm (recommended)
 
 ```bash
-npx @deepseek-ai/dsh plugin --profile desktop add dsh-multipane
+npx @deepseek-ai/dsh plugin --profile desktop add dsh-multipane@legacy
 ```
 
 ### Straight from GitHub
@@ -58,7 +58,7 @@ Both plugins insert a loader entry with `id: split-view`, so the ids collide and
 
 ```bash
 # upgrade
-npx @deepseek-ai/dsh plugin --profile desktop add dsh-multipane@latest
+npx @deepseek-ai/dsh plugin --profile desktop add dsh-multipane@legacy
 
 # uninstall
 npx @deepseek-ai/dsh plugin --profile desktop remove dsh-multipane
@@ -110,7 +110,7 @@ The settings title is intentionally bilingual so the plugin is recognisable in e
 
 The settings page shows the current version and offers a "Check for updates" action:
 
-- it compares against `https://registry.npmjs.org/dsh-multipane/latest`;
+- it compares against `https://registry.npmjs.org/dsh-multipane/legacy`;
 - when a newer version exists, one click calls the host-side `POST /dsh-multipane/update` route, which downloads the npm tarball, extracts it, backs up the old files and rolls back on failure;
 - this self-update **only runs when you click it** — no background polling. It bypasses pnpm (no lockfile rewrite, no release-age cooldown) and only appends an `|| <current version>` allowance to an existing `dsh-multipane` line in `pnpm-workspace.yaml`.
 
@@ -163,6 +163,11 @@ node scripts/check-names.cjs     # package name / version / release-age allowanc
 
 > 1.0.57–1.1.8 were internal iterations and were not published to npm; 1.1.9 is the first public release after 1.0.56.
 
+### 1.0.59 (2026-12-07)
+
+- **Fix: in the workspace-grouped session list, once one workspace had a new session open, another workspace could not create one.** The "one new session per pane" merge rule only checked whether a tab was blank, not which workspace it belonged to. With workspace A's blank tab in the focused pane, the Host created/reused a blank session in workspace B, but the plugin merged it into A's blank tab, so B never got a tab. The rule is now "one blank per pane **per workspace**": blanks merge only within the same workspace, different workspaces open a new tab, and unknown workspace information keeps the old behaviour. The tab-strip "+" now targets the workspace of that pane's active tab.
+- **The 1.0.x line now follows npm's `legacy` channel**: update checks only accept versions below 1.1.0, so a 1.1.x build (which requires Host >= 0.2.3) is never offered to a 0.2.2 Host. The Host range stays `>=0.2.1-rc.5`.
+
 ### 1.0.58 (2026-12-04)
 
 - **Fix: after updating to 1.0.57, the plugin manager showed the package as unavailable and the multi-pane view disappeared.** The 1.0.57 release wrote a UTF-8 BOM into `package.json` and `lib/client.js`. DSH parses the plugin manifest with `JSON.parse`, which throws `Unexpected token '﻿'` on the BOM, so the whole plugin never loads. This release only strips the BOM from those two files; the code is identical to 1.0.57, and the Host requirement stays `>=0.2.1-rc.5`.
@@ -200,10 +205,6 @@ node scripts/check-names.cjs     # package name / version / release-age allowanc
 
 - **Fix: only the focused pane had a body.** The reference handed to the host's Session context was a hand-built `{sessionId, binding}` shell. 0.2.3 resolves the binding through `bindingSource(reference)`, so the shell produced an empty binding and the subtree fell back to the host's *current* Session — every other pane rendered empty. The real `sessions.retain()` handle is returned now, so each pane binds its own Session.
 - **Drag-in fallback**: another plugin can swallow `dragstart` during the capture phase, which made the whole drag look "external" and let the host's "open in sidebar" target take the drop. The row's Session is now recorded on pointerdown, and the window title bar is switched to no-drag at the same moment so `dragover` reaches the page.
-### 1.0.59 (2026-11-23)
-
-- **Fix: the rightmost header button toggled the wrong thing.** 1.0.58 forwarded its click to the new 0.2.3 "Session panel" switch; that was wrong — this button has always opened the **right sidebar** (the tabbed column), while the Session panel is a separate floating surface. It now calls `sidebarRight.toggleExpanded()` for state and `layout.openRightbar/closeRightbar` for the track (flattened onto `layout` in 0.2.3), both through the compatibility layer.
-- **Read the state from the service** (`sidebarRight.isExpanded()`) instead of the build-hashed `.mP3x-q_rightbarCol` class.
 ### 1.0.58 (2026-11-23)
 
 - **Restore the two APIs DSH 0.2.3 moved**: the host flattened the right-bar methods from `layout.panels.*` onto `layout.*` and deleted `uiWorkspace.replaceMain` (replaced by `openSession`). All six call sites went silent: the right-bar button did nothing, the focused tab stopped syncing the host's current Session, and leaving split view left the host on the old Session. A compatibility layer now speaks both generations.

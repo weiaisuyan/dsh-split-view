@@ -35,7 +35,7 @@ DSH 默认一次只能看一个会话。真要对照着干活——左边问方�
 ### npm（推荐）
 
 ```bash
-npx @deepseek-ai/dsh plugin --profile desktop add dsh-multipane
+npx @deepseek-ai/dsh plugin --profile desktop add dsh-multipane@legacy
 ```
 
 ### GitHub 直装
@@ -58,7 +58,7 @@ npx @deepseek-ai/dsh plugin --profile desktop add github:weiaisuyan/dsh-split-vi
 
 ```bash
 # 升级
-npx @deepseek-ai/dsh plugin --profile desktop add dsh-multipane@latest
+npx @deepseek-ai/dsh plugin --profile desktop add dsh-multipane@legacy
 
 # 卸载
 npx @deepseek-ai/dsh plugin --profile desktop remove dsh-multipane
@@ -109,7 +109,7 @@ npx @deepseek-ai/dsh plugin --profile desktop remove dsh-multipane
 
 设置页底部会显示当前版本，并可以点「检查更新」：
 
-- 比对 `https://registry.npmjs.org/dsh-multipane/latest` 的版本号；
+- 比对 `https://registry.npmjs.org/dsh-multipane/legacy` 的版本号；
 - 有新版本时，可以点一键更新——宿主侧的 `POST /dsh-multipane/update` 路由会拉 npm tarball、解到临时目录、备份旧文件后覆盖，失败自动回滚；
 - 这个自更新**只在你点击时触发**，不点击不会联网，也不写你的 profile 清单（它绕过 pnpm，不改 lock、不受 pnpm 冷却期限制；只会在 `pnpm-workspace.yaml` 里已有的那一行后面补一个 `|| <当前版本>` 的允许分支）。
 
@@ -159,6 +159,11 @@ node scripts/check-names.cjs     # 包名 / 版本 / 冷却豁免三处是否一
 ```
 
 ## 更新记录
+
+### 1.0.59（2026-12-07）
+
+- **修「按工作区分组时，一个工作区开着新会话，另一个工作区就新建不了」**：插件的「每栏最多一个新会话」合并规则只看标签是不是空白，不看它属于哪个工作区。焦点栏里已经有工作区 A 的空白会话时，点工作区 B 的「+」，宿主在 B 里创建/复用的新会话会被这条规则并进 A 的空白标签，B 的新标签始终不出现。现在改成「每栏、每个工作区最多一个空白」：只有同一个工作区的空白才合并；不同工作区照常开新标签；工作区判不出来时保持旧行为。标签条「+」也按该栏当前标签的工作区决定目标。
+- **1.0.x 线改走 npm 的 `legacy` 通道**：更新检查只认 <1.1.0 的版本，避免把要求宿主 >=0.2.3 的 1.1.x 装到 0.2.2 上；宿主兼容范围保持 `>=0.2.1-rc.5`。
 
 ### 1.0.58（2026-12-04）
 
