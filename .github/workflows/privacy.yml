@@ -15,3 +15,5 @@ jobs:
           node-version: '22'
       - name: 个人信息泄露检查
         run: node scripts/check-privacy.cjs
+      - name: 包名/版本一致性与 BOM 闸门检查
+        run: node scripts/check-names.cjs
