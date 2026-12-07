@@ -163,6 +163,11 @@ node scripts/check-names.cjs     # package name / version / release-age allowanc
 
 > 1.0.57–1.1.8 were internal iterations and were not published to npm; 1.1.9 is the first public release after 1.0.56.
 
+### 1.1.13 (2026-12-07)
+
+- **Fix: in the workspace-grouped session list, once one workspace had a new session open, another workspace could not create one.** The "one new session per pane" merge rule only checked whether a tab was blank, not which workspace it belonged to. With workspace A's blank tab in the focused pane, clicking workspace B's "+" made the Host create/reuse a blank session in B, but the plugin merged it into A's blank tab (and switched the Host main session back to A), so B never got a tab. The rule is now "one blank per pane **per workspace**": blanks merge only within the same workspace, different workspaces open a new tab, and unknown workspace information keeps the old behaviour. The tab-strip "+" now targets the workspace of that pane's active tab.
+- **Also fixed the new-session target capture**: the first argument of `startSession` / `connectWorkspace` is a workspace id and used to be recorded as a session id. Workspace and session ids are now captured separately and used when deciding whether to merge. The same fix ships as 1.0.59 on the 1.0.x line for DSH 0.2.2 hosts.
+
 ### 1.1.12 (2026-12-04)
 
 - **Fix: after updating to 1.1.11, the plugin manager showed the package as unavailable and the multi-pane view disappeared.** The 1.1.11 release wrote a UTF-8 BOM into `package.json` and `lib/client.js`. DSH parses the plugin manifest with `JSON.parse`, which throws `Unexpected token '﻿'` on the BOM, so the whole plugin never loads. This release only strips the BOM from those two files; the code is identical to 1.1.11. The release check `scripts/check-names.cjs` now fails on any BOM before packing.
